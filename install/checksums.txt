@@ -1,0 +1,22 @@
+# checksums.txt — SHA-256 digests for the Gatekeeper `gk` release assets.
+#
+# Format (one entry per line, compatible with `sha256sum -c` / `shasum -a 256 -c`):
+#
+#     <sha256-hex>  <os>-<arch>/gk        # vendored binary path (air-gapped)
+#     <sha256-hex>  gk-<os>-<arch>        # downloaded release asset name
+#
+# install.sh / install.ps1 verify a binary against this file ONLY when an entry
+# for the resolved triple is present; a missing entry is not an error (nothing
+# to check against). Lines beginning with `#` and blank lines are ignored.
+#
+# Real triples vendored in this repo: darwin-arm64 (gk 0.1.0, optimized + stripped).
+#   Other triples are fetched from GitHub Releases and verified against the
+#   checksums the release workflow publishes. Hashes are added here only for a
+#   REAL, host-built `gk` vendored under bin/<os>-<arch>/gk — never a fabricated
+#   or placeholder hash, since install.sh enforces every entry it finds.
+#
+# Recognized triples: darwin-arm64, darwin-x64, linux-x64, linux-arm64, windows-x64.
+#
+# To record a vendored host binary, run from the repo root, e.g.:
+#     ( cd bin && shasum -a 256 darwin-arm64/gk ) >> install/checksums.txt
+47c00e1e87d914f4996ffaa4daeea743d7917bcb689f809feb8c96c3eb937462  darwin-arm64/gk
