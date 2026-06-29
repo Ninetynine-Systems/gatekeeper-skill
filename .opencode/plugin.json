@@ -1,0 +1,12 @@
+{
+  "name": "gatekeeper",
+  "description": "Put a human in the loop: an AI agent asks a person to approve, decide, or answer before any irreversible or risky action, via the Gatekeeper gk CLI.",
+  "version": "0.1.0",
+  "runtime": "opencode",
+  "skills": ["./skills/gatekeeper"],
+  "author": { "name": "Mohammed Sazid Al Rashid", "email": "sazidozon@gmail.com" },
+  "homepage": "https://github.com/ninetyninesystems/gatekeeper-skill",
+  "repository": "https://github.com/ninetyninesystems/gatekeeper-skill",
+  "license": "MIT",
+  "keywords": ["gatekeeper", "approval", "human-in-the-loop", "agent-safety", "permissions", "gk"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "gatekeeper-skill",
+  "description": "Installable marketplace for the Gatekeeper agent skill",
+  "owner": { "name": "99 Systems", "email": "sazidozon@gmail.com" },
+  "plugins": [
+    { "name": "gatekeeper", "description": "Human-in-the-loop approvals for AI agents via the gk CLI", "version": "0.1.0", "source": "./", "author": { "name": "Mohammed Sazid Al Rashid", "email": "sazidozon@gmail.com" } }
+  ]
+}
