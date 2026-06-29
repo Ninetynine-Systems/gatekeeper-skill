@@ -7,7 +7,7 @@
 #
 # Environment:
 #   GK_RELEASE_BASE  download base URL
-#                    (default https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download)
+#                    (default https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download)
 #   PREFIX           install dir (default $HOME/.local/bin); binary lands at $PREFIX/gk
 #
 # Usage:
@@ -15,7 +15,7 @@
 #   curl -fsSL https://.../install/install.sh | sh
 set -eu
 
-GK_RELEASE_BASE="${GK_RELEASE_BASE:-https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download}"
+GK_RELEASE_BASE="${GK_RELEASE_BASE:-https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download}"
 PREFIX="${PREFIX:-$HOME/.local/bin}"
 
 err() {

@@ -17,13 +17,13 @@ script (air-gapped), otherwise it fetches the right build from GitHub Releases.
 ### macOS / Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ninetyninesystems/gatekeeper-skill/main/install/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Ninetynine-Systems/gatekeeper-skill/main/install/install.sh | sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/ninetyninesystems/gatekeeper-skill/main/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/Ninetynine-Systems/gatekeeper-skill/main/install/install.ps1 | iex
 ```
 
 The installer drops `gk` in `$HOME/.local/bin` (override with `PREFIX`). Add
@@ -38,7 +38,7 @@ gk --version   # -> gk 0.1.0
 Both installers honor environment overrides:
 
 - `GK_RELEASE_BASE` — where to fetch builds from. Default:
-  `https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download`.
+  `https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download`.
   Point it at an internal mirror to avoid reaching GitHub.
 - `GK_VERSION` — fetch a specific tagged build instead of `latest`.
 - `PREFIX` — install directory (default `$HOME/.local/bin`).

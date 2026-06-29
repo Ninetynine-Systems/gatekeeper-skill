@@ -12,7 +12,7 @@ approves** — the process exit code is the verdict.
 ### Claude Code
 
 ```text
-/plugin marketplace add ninetyninesystems/gatekeeper-skill
+/plugin marketplace add Ninetynine-Systems/gatekeeper-skill
 /plugin install gatekeeper
 ```
 
@@ -34,13 +34,13 @@ at the same `skills/gatekeeper/` so there is one source of truth.
 The skill drives the `gk` binary. Install it with the layered installer:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ninetyninesystems/gatekeeper-skill/main/install/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Ninetynine-Systems/gatekeeper-skill/main/install/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/ninetyninesystems/gatekeeper-skill/main/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/Ninetynine-Systems/gatekeeper-skill/main/install/install.ps1 | iex
 ```
 
 - **Custom release host:** set `GK_RELEASE_BASE` to point the installer at your own

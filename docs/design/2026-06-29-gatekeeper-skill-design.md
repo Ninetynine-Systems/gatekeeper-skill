@@ -297,7 +297,7 @@ reference repo):
 ## 12. Open assumptions (correct before publish)
 
 - Manifest identity: author `Mohammed Sazid Al Rashid <sazidozon@gmail.com>`, owner
-  `99 Systems`, homepage `https://github.com/ninetyninesystems/gatekeeper-skill`.
+  `99 Systems`, homepage `https://github.com/Ninetynine-Systems/gatekeeper-skill`.
 - Default server URL `https://app.gatekeeper.now` (from `gk` default).
 - The decision-schema JSON shape — **must be source-verified in milestone 1** before any
   example is written.

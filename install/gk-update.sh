@@ -8,7 +8,7 @@
 #
 # Environment:
 #   GK_RELEASE_BASE  passed through to install.sh
-#                    (default https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download)
+#                    (default https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download)
 #   PREFIX           passed through to install.sh (default $HOME/.local/bin)
 set -eu
 
@@ -61,7 +61,7 @@ fi
 
 # No local installer next to us (e.g. this script was piped from curl): pull it
 # from the release base and run it.
-base="${GK_RELEASE_BASE:-https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download}"
+base="${GK_RELEASE_BASE:-https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download}"
 if ! command -v curl >/dev/null 2>&1; then
   die "install.sh not found next to this script and curl is unavailable; cannot self-update."
 fi

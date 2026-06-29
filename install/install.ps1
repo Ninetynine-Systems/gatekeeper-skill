@@ -9,7 +9,7 @@
 
     Environment:
       GK_RELEASE_BASE  download base URL
-                       (default https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download)
+                       (default https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download)
       PREFIX           install dir (default $HOME\.local\bin); binary lands at $PREFIX\gk.exe
 
 .EXAMPLE
@@ -27,7 +27,7 @@ function Die([string]$msg) {
 $releaseBase = if ($env:GK_RELEASE_BASE) {
     $env:GK_RELEASE_BASE
 } else {
-    'https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download'
+    'https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download'
 }
 
 $prefix = if ($env:PREFIX) { $env:PREFIX } else { Join-Path $HOME '.local\bin' }

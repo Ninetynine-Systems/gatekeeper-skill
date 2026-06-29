@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- **License:** MIT. Manifest identity: author `Mohammed Sazid Al Rashid <sazidozon@gmail.com>`, owner `99 Systems`, homepage `https://github.com/ninetyninesystems/gatekeeper-skill`.
+- **License:** MIT. Manifest identity: author `Mohammed Sazid Al Rashid <sazidozon@gmail.com>`, owner `99 Systems`, homepage `https://github.com/Ninetynine-Systems/gatekeeper-skill`.
 - **Skill name:** `gatekeeper` (plugin name + SKILL.md `name:`).
 - **No AI attribution** in any commit message or file.
 - **Vocabulary (use verbatim):** Proposal, Channel, Decision, Grant, Approval policy (`ANY_ONE`/`ALL`/`THRESHOLD`), Decision schema, Ledger, Requester/Approver/Reviewer. The agent is the **Requester**.
@@ -110,7 +110,7 @@ docs/plans/2026-06-29-gatekeeper-skill-implementation.md (this file)
 **Files:** Create `LICENSE`, `README.md`, `CHANGELOG.md`. (`.gitignore` already exists.)
 
 - [ ] **Step 1: LICENSE** — standard MIT text, year `2026`, copyright holder `99 Systems`.
-- [ ] **Step 2: README.md** — sections: (1) one-paragraph what/why (gate irreversible agent actions, human approves via `gk`, blocks on verdict); (2) **Install** per runtime — Claude Code (`/plugin marketplace add ninetyninesystems/gatekeeper-skill` then `/plugin install gatekeeper`), and manual copy of `skills/gatekeeper/` into any runtime's skills dir (note `~/.agents/skills/` alias for Codex/Gemini/Copilot); (3) **Install `gk`** — `curl -fsSL …/install/install.sh | sh` (and `install.ps1`), with the configurable `GK_RELEASE_BASE` note + air-gapped vendored fallback; (4) **60-second quickstart** — the `gk propose … --wait --json` + exit-code branch (copy from Verified Facts); (5) supported runtimes table; (6) links to `skills/gatekeeper/SKILL.md` and references; (7) license line. Keep ≤ ~150 lines.
+- [ ] **Step 2: README.md** — sections: (1) one-paragraph what/why (gate irreversible agent actions, human approves via `gk`, blocks on verdict); (2) **Install** per runtime — Claude Code (`/plugin marketplace add Ninetynine-Systems/gatekeeper-skill` then `/plugin install gatekeeper`), and manual copy of `skills/gatekeeper/` into any runtime's skills dir (note `~/.agents/skills/` alias for Codex/Gemini/Copilot); (3) **Install `gk`** — `curl -fsSL …/install/install.sh | sh` (and `install.ps1`), with the configurable `GK_RELEASE_BASE` note + air-gapped vendored fallback; (4) **60-second quickstart** — the `gk propose … --wait --json` + exit-code branch (copy from Verified Facts); (5) supported runtimes table; (6) links to `skills/gatekeeper/SKILL.md` and references; (7) license line. Keep ≤ ~150 lines.
 - [ ] **Step 3: CHANGELOG.md** — Keep-a-Changelog format, `## [Unreleased]` with an `### Added` bullet "Initial gatekeeper skill, installer, and per-runtime manifests."
 - [ ] **Step 4: Verify** — `python3 -c "assert open('LICENSE').read().count('MIT')>=1"` and confirm README mentions `gk propose` and an exit-code branch. Expected: no error.
 - [ ] **Step 5: Commit** — `git add -A && git commit -m "chore: repo skeleton, README, LICENSE (MIT), CHANGELOG"`.
@@ -240,8 +240,8 @@ Expected: shellcheck clean (or skipped note), JSON valid.
   "description": "Put a human in the loop: an AI agent asks a person to approve, decide, or answer before any irreversible or risky action, via the Gatekeeper gk CLI.",
   "version": "0.1.0",
   "author": { "name": "Mohammed Sazid Al Rashid", "email": "sazidozon@gmail.com" },
-  "homepage": "https://github.com/ninetyninesystems/gatekeeper-skill",
-  "repository": "https://github.com/ninetyninesystems/gatekeeper-skill",
+  "homepage": "https://github.com/Ninetynine-Systems/gatekeeper-skill",
+  "repository": "https://github.com/Ninetynine-Systems/gatekeeper-skill",
   "license": "MIT",
   "keywords": ["gatekeeper", "approval", "human-in-the-loop", "agent-safety", "permissions", "gk"]
 }
@@ -277,7 +277,7 @@ Expected: shellcheck clean (or skipped note), JSON valid.
 
 **Files:** Create `install/install.sh`, `install/install.ps1`, `install/gk-update.sh`, `install/checksums.txt`; vendor `bin/<os>-<arch>/gk`.
 
-**Interfaces — Produces:** `install.sh` honoring env `GK_RELEASE_BASE` (default `https://github.com/ninetyninesystems/gatekeeper-skill/releases/latest/download`), `PREFIX` (default `$HOME/.local/bin`), `GK_VERSION`.
+**Interfaces — Produces:** `install.sh` honoring env `GK_RELEASE_BASE` (default `https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download`), `PREFIX` (default `$HOME/.local/bin`), `GK_VERSION`.
 
 - [ ] **Step 1: `install.sh`** — POSIX `sh`, `set -eu`. Logic: detect `os` (`uname -s`→`darwin`/`linux`) + `arch` (`uname -m`→`arm64`/`x64`); compute `triple=<os>-<arch>`; (1) if `bin/$triple/gk` exists next to the script → copy it (air-gapped path); else (2) `curl -fsSL "$GK_RELEASE_BASE/gk-$triple"` to a temp file; if `install/checksums.txt` lists it, verify SHA256 (`shasum -a 256` / `sha256sum`); `chmod +x`; move to `$PREFIX/gk`; print PATH guidance. Clear error if neither path works. Shellcheck-clean.
 - [ ] **Step 2: `install.ps1`** — PowerShell equivalent: detect arch via `$env:PROCESSOR_ARCHITECTURE`, fetch `gk-windows-x64.exe` from `$GK_RELEASE_BASE`, verify hash, install to `$HOME\.local\bin`.

@@ -5,8 +5,8 @@
   "runtime": "pi",
   "skills": ["./skills/gatekeeper"],
   "author": { "name": "Mohammed Sazid Al Rashid", "email": "sazidozon@gmail.com" },
-  "homepage": "https://github.com/ninetyninesystems/gatekeeper-skill",
-  "repository": "https://github.com/ninetyninesystems/gatekeeper-skill",
+  "homepage": "https://github.com/Ninetynine-Systems/gatekeeper-skill",
+  "repository": "https://github.com/Ninetynine-Systems/gatekeeper-skill",
   "license": "MIT",
   "keywords": ["gatekeeper", "approval", "human-in-the-loop", "agent-safety", "permissions", "gk"]
 }
