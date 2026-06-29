@@ -54,7 +54,8 @@ esac
 
 `--wait` blocks until a human decides (default `15m`), then maps the **Decision**
 to the exit code. `--json` puts the structured result on stdout so you can read
-fields like `selected_option_ids`. Never assume the verdict — read `$?`.
+fields like `decided_options` (the option objects a human chose). Never assume
+the verdict — read `$?`.
 
 ## 3. Decision tree
 
@@ -93,12 +94,14 @@ Each maps to a fuller, runnable recipe in [patterns.md](patterns.md).
   block, branch on `$?`. Proceed only on `0`. See
   [patterns.md](patterns.md) and [examples/gate-irreversible-action.sh](examples/gate-irreversible-action.sh).
 - **(b) Decision among options (single-select).** Attach a single-select **Decision
-  schema** with `--decision-schema <FILE|->`; on exit `0` read `selected_option_ids`
-  from the `--json` output to learn which option the human chose. See
+  schema** with `--decision-schema <FILE|->`; on exit `0` (or `15`) read
+  `decided_options[].id` from the `--json` output to learn which option the human
+  chose. (`selected_option_ids` is the approver's *input*, not the response.) See
   [decision-schemas.md](decision-schemas.md).
 - **(c) Ask one or many questions.** Either a multi-option ask, or the `needs_info`
   loop: the human asks for more (exit `13`), you answer with `gk comment <id> "<body>"`,
-  then re-block with `gk wait <id> --for <dur>`. See
+  then re-block with `gk wait <id> --for <dur>`. **Bound the rounds** and escalate to
+  a human if it never settles — never fall through to "proceed." See
   [examples/ask-a-question.sh](examples/ask-a-question.sh).
 - **(d) Time-boxed grant.** A human grants access for a bounded window: the approver
   decides with `--grant <DUR>` (e.g. `1h`), and the Grant duration comes back in the
@@ -107,8 +110,16 @@ Each maps to a fuller, runnable recipe in [patterns.md](patterns.md).
 
 ## 5. Exit codes
 
-Proceed **only on exit `0`**. Every other code is a real outcome — handle it
-(stop / retry / answer); never ignore it.
+**Fail closed.** If Gatekeeper is unreachable or the Proposal never settles in
+your favor, do **NOT** perform the dangerous action. When you cannot get a
+human's yes — gate down (`3`/`4`), timed out (`11`), still pending (`14`), or any
+error — the safe default is to **stop**. Never treat a gate failure as approval.
+
+Proceed only on a **settled-in-your-favor** outcome: exit `0` (approved), or `15`
+(resolved — a human recorded a deliberate choice; read `decided_options` and act
+on *that choice*, which grants nothing on its own). Treat `10`/`11`/`12`/`13`/`14`
+and every error code as **do not proceed** — handle each (stop / retry / answer),
+never ignore it.
 
 | Code | Name | Meaning |
 |----:|------|---------|
@@ -144,9 +155,20 @@ If either fails (exit `3` auth, exit `4` network) or the token is unset, see
 [setup.md](setup.md). The agent runs as a **bot** key scoped to
 `proposal.create proposal.read` — enough to raise and read Proposals, nothing more.
 
+**Separation of duties — you must not be able to approve your own ask.** The
+entire value of the gate is that a *different* party signs off. Two layers keep
+it real: (1) the agent's bot key has **no approve scope**, so it structurally
+cannot decide — never run an agent on a `*`/admin key, which bypasses that;
+(2) enable the channel's `require_separation_of_duties` so even an
+approve-capable actor cannot approve a Proposal it raised. Use both.
+
 ## 7. Hard rules / anti-patterns
 
-- **Proceed only on `0`.** Treat every other exit code as "do not proceed."
+- **Proceed only on a settled-in-favor outcome** (`0` approved, or `15` resolved
+  with a recorded choice you act on). Treat `10`/`11`/`12`/`13`/`14` and all errors
+  as "do not proceed."
+- **Fail closed.** Gate down or unreachable (`3`/`4`), timed out (`11`), or pending
+  (`14`) → do not do the dangerous thing. A safety gate that fails open is not a gate.
 - **Never fabricate or assume a human said yes.** The verdict is `$?`, not your guess.
 - **Never bypass the gate once you have chosen to gate.** No back-door execution
   after a reject, timeout, or cancel.
@@ -157,7 +179,27 @@ If either fails (exit `3` auth, exit `4` network) or the token is unset, see
   nor expires before a human can answer.
 - **Pick the right `--channel`** so the right people see and decide the Proposal.
 
-## 8. Reference
+## 8. Match the gate to the risk
+
+A gate is only as good as the human decision behind it. Three rules keep gates
+meaningful instead of theater:
+
+- **Calibrate — don't over-gate.** Gate the genuinely irreversible or
+  high-blast-radius. If you gate trivially reversible work "to cover yourself,"
+  humans start reflexively clicking approve and the gate becomes a rubber stamp.
+  "When in doubt, gate" resolves *real* doubt — it is not a license to gate
+  everything.
+- **Give the human what they need to decide.** A gate's quality is the quality of
+  what the approver sees. Attach the evidence with `--attach` — the diff for a
+  force-push, the order history for a refund, the plan for a deploy — and state the
+  real blast radius in `--consequence`. A blind approval is worse than no gate.
+- **Scale the policy to the blast radius.** Don't settle everything with one
+  `ANY_ONE` click. For the biggest actions, demand more: `--approval-policy ALL`
+  or `--approval-policy THRESHOLD --threshold N`, a channel that requires step-up
+  identity verification, and separation of duties (§6). Deleting a backup should
+  not be as easy to wave through as a one-line copy tweak.
+
+## 9. Reference
 
 - [command-reference.md](command-reference.md) — every `gk` command, flag, env var, and the exit-code table.
 - [decision-schemas.md](decision-schemas.md) — binary / single / multi modes and the four effect kinds.

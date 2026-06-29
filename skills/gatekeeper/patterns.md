@@ -95,13 +95,14 @@ JSON
 status=$?
 case $status in
   0)
-    # Approved with a chosen option. Read the selected option id from the JSON.
+    # Approved with a chosen option. Read it from the response `decided_options`
+    # array (each item is an option object: {id, label, effect, ...}).
     if command -v jq >/dev/null 2>&1; then
-      choice=$(jq -r '.selected_option_ids[0]' result.json)
+      choice=$(jq -r '.decided_options[0].id' result.json)
     else
-      # Fallback without jq: grab the first id inside selected_option_ids.
+      # Fallback without jq: grab the first id inside decided_options.
       choice=$(tr -d ' \n' <result.json \
-        | sed -n 's/.*"selected_option_ids":\["\([a-z0-9_-]*\)".*/\1/p')
+        | sed -n 's/.*"decided_options":\[{"id":"\([a-z0-9_-]*\)".*/\1/p')
     fi
     case "$choice" in
       last_good) roll_back_to_last_good ;;
@@ -122,8 +123,11 @@ Notes:
   schemas must have **empty** options (use pattern 1 instead). See
   [decision-schemas.md](decision-schemas.md).
 - The human decides a schema Proposal with
-  `gk approve <id> --option <id>` (repeat `--option` for multi-select).
-- Read the chosen option(s) from `selected_option_ids` in the `--json` output.
+  `gk approve <id> --option <id>` (repeat `--option` for multi-select). That
+  `--option` is the approver's *input* (sent as `selected_option_ids`).
+- Read the chosen option(s) back from the **`decided_options`** array in the
+  `--json` output — each item is an option object (`id`, `label`, `effect`). Do
+  not read `selected_option_ids`; that is the request field, not the response.
   Always pass `--json` so the result is machine-readable.
 
 ---
@@ -154,10 +158,14 @@ id=$(gk propose "Approve the customer data export" \
       && jq -r '.id' \
       || sed -n 's/.*"id":"\([^"]*\)".*/\1/p'; })
 
+# Bound the rounds, and FAIL CLOSED if it never settles — never fall through to
+# "success" just because the loop ran out.
+settled=0
 for _ in 1 2 3; do
   gk wait "$id" --for 30m
   case $? in
-    0)  echo "approved → run the export"; break ;;
+    0)  echo "approved → run the export"; settled=1; break ;;
+    15) echo "resolved → act on decided_options"; settled=1; break ;;
     10) echo "rejected → do NOT export" >&2; exit 1 ;;
     11) echo "timed out → no human answered" >&2; exit 1 ;;
     13)
@@ -168,6 +176,10 @@ for _ in 1 2 3; do
     *)  echo "unexpected → stop and surface" >&2; exit 1 ;;
   esac
 done
+if [ "$settled" -ne 1 ]; then
+  echo "needs-info loop exhausted with no decision → escalate to a human; do NOT export" >&2
+  exit 1
+fi
 ```
 
 Notes:

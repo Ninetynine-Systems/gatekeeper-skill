@@ -249,7 +249,7 @@ gk propose "How should I prune old release artifacts?" \
   --wait --json
 ```
 
-The agent then reads `selected_option_ids` from the JSON and acts on it (e.g.
+The agent then reads `decided_options` (the chosen option objects) from the JSON and acts on it (e.g.
 `keep_latest_5` → delete all but the newest 5; `do_nothing` → stop). Picking
 `do_nothing` carries a `deny` effect, so the agent does nothing.
 

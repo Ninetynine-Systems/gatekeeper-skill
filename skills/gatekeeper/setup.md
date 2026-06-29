@@ -143,6 +143,13 @@ Scope notes:
   or answers `needs_info` rounds.
 - Never give an agent `--scope '*'` (admin). A requester does not need to decide.
 
+**Separation of duties (defense in depth).** The scope above is layer one: a key
+without an approve scope structurally *cannot* decide, so the agent can never sign
+off on its own ask. For layer two, enable the channel's
+`require_separation_of_duties` so the server rejects any approval by the same actor
+that raised the Proposal — even an approve-capable human. Together they guarantee
+the property the gate exists for: a *different* party decides.
+
 Manage identities with: `gk bots ls`, `gk bots disable <id>` / `gk bots enable
 <id>`, `gk bots keys ls <bot>`, and `gk bots keys revoke <bot> <key-id>`. See
 [command-reference.md](command-reference.md) for the full set.

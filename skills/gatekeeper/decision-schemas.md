@@ -133,13 +133,15 @@ gk approve <id> --option grant-1h
 gk approve <id> --option deploy-api --option deploy-web --option run-migrations
 ```
 
-On the agent side, read the chosen ids back from `--json` (the `selected_option_ids` field) to know exactly what was granted, then act only on those paths.
+On the agent side, the chosen options come back in the **`decided_options`** array of the `--json` response — each item is an option object with `id`, `label`, and `effect`. Read `decided_options[].id` to know exactly what the human picked, then act only on those paths.
+
+> Field direction matters: `--option` / `selected_option_ids` is the approver's **input** (what they send). `decided_options` is the **output** the server returns to you. Reading `selected_option_ids` from the response gets you nothing — it isn't there.
 
 ## `record` and `needs_info`
 
 Two effects don't grant anything — handle their exit codes deliberately:
 
-- **`record` → exit `15` (`resolved`).** Use it to *capture a choice that grants nothing*: the human made a call and the Proposal is settled, but no Grant was issued. The agent should treat exit `15` as "decided, nothing to act on" — do not proceed as if approved. An optional `value` stores the recorded choice.
+- **`record` → exit `15` (`resolved`).** Use it to *capture a choice that grants nothing*: the human made a call and the Proposal is settled, but no Grant was issued. **Exit `15` is a real, actionable human decision — not a "stop."** Read `decided_options[].id` and act on the choice the human recorded (e.g. which strategy to use); just don't treat it as authorization to do something *else*. The contrast with exit `0` is only that `15` granted no access. An optional `value` stores the recorded choice. (An agent that internalized "proceed only on `0`" would wrongly ignore a deliberate human choice here — see SKILL.md §5.)
 - **`needs_info` → exit `13` (`needs info`).** The human wants more before deciding. The agent answers with `gk comment <id> <body>` (or `gk comment <id> -` for stdin), then re-runs `gk wait <id>` to block on the now-updated Decision. Never fabricate the missing detail or treat `needs_info` as approval.
 
 ## See also
