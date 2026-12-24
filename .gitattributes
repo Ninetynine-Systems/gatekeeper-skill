@@ -1,4 +1,2 @@
-# Vendored gk binaries are binary blobs — never line-ending-normalize or diff them.
-bin/** binary
 *.sh text eol=lf
 *.ps1 text eol=crlf
