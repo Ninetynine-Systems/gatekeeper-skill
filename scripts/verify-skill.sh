@@ -8,6 +8,8 @@
 #   (c) every examples/*.sh passes shellcheck (if installed; else warn)
 #   (d) every *.json in the repo parses via python3
 #   (e) every runtime/plugin manifest plugin.json parses via python3
+#   (f) every `gk` command and flag in the docs and examples exists in the
+#       installed gk (set GK_BIN to choose one; warns if there is none)
 #
 # Prints "OK" on success; exits non-zero on any failure.
 
@@ -186,6 +188,20 @@ check_manifests() {
   fi
 }
 
+# ---------------------------------------------------------------------------
+# (f) Documented gk commands and flags exist in the real CLI.
+# ---------------------------------------------------------------------------
+check_gk_contract() {
+  gk_bin="${GK_BIN:-$(command -v gk || true)}"
+  if [ -z "$gk_bin" ]; then
+    warn "gk not installed — skipped the check of documented commands and flags"
+    return
+  fi
+  if ! python3 -I scripts/check-gk-docs.py "$gk_bin"; then
+    fail "docs mention gk commands or flags that '$("$gk_bin" version)' does not have"
+  fi
+}
+
 # Marker files let subshells (spawned by piped `while` loops) report failures
 # back to this top-level shell, which then folds them into fail_count.
 tmp_dir=$(mktemp -d)
@@ -200,6 +216,7 @@ check_links
 check_examples
 check_json
 check_manifests
+check_gk_contract
 
 # Fold subshell-detected failures into the count.
 if [ -s "$link_fail_marker" ]; then

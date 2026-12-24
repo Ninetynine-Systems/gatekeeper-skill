@@ -1,143 +1,74 @@
 <#
 .SYNOPSIS
-    install.ps1 — obtain the Gatekeeper `gk` CLI on Windows (windows-x64).
+    install.ps1 - install the Gatekeeper `gk` CLI on Windows.
 
 .DESCRIPTION
-    Layered delivery:
-      1. air-gapped: copy a vendored binary from bin\windows-x64\gk.exe next to this script
-      2. otherwise:  download gk-windows-x64.exe from $GK_RELEASE_BASE
+    irm https://raw.githubusercontent.com/Ninetynine-Systems/gatekeeper-skill/main/install/install.ps1 | iex
 
-    Environment:
-      GK_RELEASE_BASE  download base URL
-                       (default https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download)
-      PREFIX           install dir (default $HOME\.local\bin); binary lands at $PREFIX\gk.exe
+    Run it again to update. Environment:
+      GK_VERSION       release tag to install, e.g. gk-v1.0.0 (default: latest)
+      GK_RELEASE_BASE  URL or local folder holding gk-windows-<arch>.exe and
+                       SHA256SUMS, for a mirror or offline copy; overrides GK_VERSION
+      PREFIX           install directory (default: $HOME\.local\bin)
 
-.EXAMPLE
-    powershell -ExecutionPolicy Bypass -File install.ps1
+    Asset names are a contract with release-gk.yml in the gatekeeper repository.
 #>
+# The script block keeps these settings out of the caller's session under `iex`.
+& {
+    Set-StrictMode -Version Latest
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'  # the progress bar makes downloads very slow
 
-Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Stop'
+    $base = 'https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download'
+    if ($env:GK_VERSION) { $base = "https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/download/$env:GK_VERSION" }
+    if ($env:GK_RELEASE_BASE) { $base = $env:GK_RELEASE_BASE }
+    $prefix = if ($env:PREFIX) { $env:PREFIX } else { Join-Path (Join-Path $HOME '.local') 'bin' }
 
-function Die([string]$msg) {
-    Write-Error "install.ps1: $msg"
-    exit 1
-}
-
-$releaseBase = if ($env:GK_RELEASE_BASE) {
-    $env:GK_RELEASE_BASE
-} else {
-    'https://github.com/Ninetynine-Systems/gatekeeper-skill/releases/latest/download'
-}
-
-$prefix = if ($env:PREFIX) { $env:PREFIX } else { Join-Path $HOME '.local\bin' }
-
-# Detect architecture. Only windows-x64 is published.
-$archRaw = $env:PROCESSOR_ARCHITECTURE
-switch ($archRaw) {
-    'AMD64' { $arch = 'x64' }
-    'x86'   { $arch = 'x64' }   # 32-bit shell on 64-bit Windows still runs x64 binaries
-    default { Die "unsupported architecture '$archRaw'. Only windows-x64 is published; build gk from source." }
-}
-
-$triple = "windows-$arch"
-$asset  = "gk-$triple.exe"
-
-# Resolve this script's directory for the air-gapped path.
-$scriptDir = $null
-if ($PSCommandPath) {
-    $scriptDir = Split-Path -Parent $PSCommandPath
-} elseif ($MyInvocation.MyCommand.Path) {
-    $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-}
-
-$checksumsFile = $null
-if ($scriptDir) {
-    $candidateChecks = Join-Path $scriptDir 'checksums.txt'
-    if (Test-Path -LiteralPath $candidateChecks) {
-        $checksumsFile = $candidateChecks
+    # A 32-bit shell on 64-bit Windows reports the real CPU in PROCESSOR_ARCHITEW6432.
+    $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $arch = switch ($cpu) {
+        'AMD64' { 'amd64' }
+        'ARM64' { 'arm64' }
+        default { throw "install.ps1: unsupported CPU '$cpu'. gk is built for amd64 and arm64." }
     }
-}
+    $asset = "gk-windows-$arch.exe"
 
-# Look up the expected SHA-256 for this asset in checksums.txt, if listed.
-function Get-ExpectedHash {
-    param([string]$ChecksFile, [string]$Asset, [string]$Triple)
-    if (-not $ChecksFile) { return $null }
-    $wantPaths = @($Asset, "$Triple/gk.exe", "$Triple\gk.exe")
-    foreach ($line in Get-Content -LiteralPath $ChecksFile) {
-        $trimmed = $line.Trim()
-        if ($trimmed -eq '' -or $trimmed.StartsWith('#')) { continue }
-        $fields = $trimmed -split '\s+', 2
-        if ($fields.Count -lt 2) { continue }
-        $hash = $fields[0]
-        $path = $fields[1].TrimStart('*').Trim()
-        if ($wantPaths -contains $path) { return $hash.ToLowerInvariant() }
-    }
-    return $null
-}
-
-# Verify a file against checksums.txt, ONLY if an entry exists.
-function Confirm-Checksum {
-    param([string]$File, [string]$ChecksFile, [string]$Asset, [string]$Triple)
-    $expected = Get-ExpectedHash -ChecksFile $ChecksFile -Asset $Asset -Triple $Triple
-    if (-not $expected) { return }
-    $actual = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actual -ne $expected) {
-        Die "checksum mismatch for $Asset (expected $expected, got $actual)."
-    }
-    Write-Host "install.ps1: checksum verified for $Asset"
-}
-
-# Stage into a temp file first.
-$tmp = [System.IO.Path]::GetTempFileName()
-try {
-    $vendored = $null
-    if ($scriptDir) {
-        # bin\ sits beside install\ at the repo root, i.e. one level up.
-        $candidate = Join-Path $scriptDir "..\bin\$triple\gk.exe"
-        if (Test-Path -LiteralPath $candidate) {
-            $vendored = (Resolve-Path -LiteralPath $candidate).Path
+    function Get-Asset([string]$Name, [string]$OutFile) {
+        if (Test-Path -LiteralPath $base -PathType Container) {
+            Copy-Item -LiteralPath (Join-Path $base $Name) -Destination $OutFile
+        } else {
+            Invoke-WebRequest -Uri "$base/$Name" -OutFile $OutFile -UseBasicParsing
         }
     }
 
-    if ($vendored) {
-        Write-Host "install.ps1: using vendored binary $vendored"
-        Copy-Item -LiteralPath $vendored -Destination $tmp -Force
-    } else {
-        $url = "$releaseBase/$asset"
-        Write-Host "install.ps1: downloading $url"
-        try {
-            Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
-        } catch {
-            Die "download failed: $url (set GK_RELEASE_BASE, or vendor bin\$triple\gk.exe for air-gapped install)."
-        }
-        if ((Get-Item -LiteralPath $tmp).Length -le 0) {
-            Die "downloaded file is empty: $url"
-        }
-    }
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    try {
+        Write-Host "install.ps1: downloading $base/$asset"
+        $exe = Join-Path $tmp 'gk.exe'
+        $sums = Join-Path $tmp 'SHA256SUMS'
+        Get-Asset $asset $exe
+        Get-Asset 'SHA256SUMS' $sums
 
-    Confirm-Checksum -File $tmp -ChecksFile $checksumsFile -Asset $asset -Triple $triple
+        $want = $null
+        foreach ($line in Get-Content -LiteralPath $sums) {
+            $hash, $name = $line.Trim() -split '\s+', 2
+            if ($name -and $name.TrimStart('*') -eq $asset) { $want = $hash; break }
+        }
+        if (-not $want) { throw "install.ps1: SHA256SUMS has no entry for $asset; nothing was installed." }
+        $got = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+        if ($got -ne $want) { throw "install.ps1: checksum mismatch for $asset; nothing was installed." }
 
-    if (-not (Test-Path -LiteralPath $prefix)) {
         New-Item -ItemType Directory -Path $prefix -Force | Out-Null
+        $dest = Join-Path $prefix 'gk.exe'
+        Move-Item -LiteralPath $exe -Destination $dest -Force
+        Write-Host "install.ps1: installed gk to $dest"
+    } finally {
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
-    $dest = Join-Path $prefix 'gk.exe'
-    Move-Item -LiteralPath $tmp -Destination $dest -Force
-    $tmp = $null
 
-    Write-Host "install.ps1: installed gk to $dest"
-} finally {
-    if ($tmp -and (Test-Path -LiteralPath $tmp)) {
-        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+    if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $prefix.TrimEnd('\')) {
+        Write-Host 'install.ps1: add it to your PATH, then open a new shell:'
+        Write-Host "    [Environment]::SetEnvironmentVariable('Path', '$prefix;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User')"
     }
-}
-
-# PATH guidance.
-$pathEntries = ($env:Path -split ';') | ForEach-Object { $_.TrimEnd('\') }
-if ($pathEntries -contains $prefix.TrimEnd('\')) {
-    Write-Host "install.ps1: $prefix is already on your PATH. Run: gk version"
-} else {
-    Write-Host "install.ps1: add $prefix to your PATH, e.g.:"
-    Write-Host "    setx PATH `"$prefix;`$env:PATH`""
-    Write-Host "install.ps1: open a new shell, then run: gk version"
 }

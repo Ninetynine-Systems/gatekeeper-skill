@@ -1,15 +1,15 @@
 ---
 name: gatekeeper
-description: Use when an AI agent needs a human to approve, decide, grant permission, or answer a question before an irreversible, risky, or ambiguous action — force-push, production deploy, deleting data or backups, moving money, sending external comms, granting access. Routes the ask to a human through the Gatekeeper `gk` CLI and blocks on their verdict (process exit code = proceed / stop).
+description: Use when an AI agent needs a human to approve, decide, grant permission, or answer a question before an irreversible, risky, or ambiguous action — force-push, production deploy, deleting data or backups, moving money, sending external comms, granting access. Routes the ask to a human through the Gatekeeper `gk` CLI and blocks on their answer (process exit code = proceed / stop).
 ---
 
 # Gatekeeper: put a human in the loop
 
 Run free on reversible work. **Gate the consequential parts.** When an action is
-irreversible, expensive to undo, or you are unsure, you (the **Requester**) raise a
-**Proposal** to a human through the `gk` CLI and **block on their verdict**. The
-process exit code is the whole contract: `0` means a human approved and you proceed;
-anything else means stop, retry, or answer.
+irreversible, expensive to undo, or you are unsure, you open an
+**ask** for a human through the `gk` CLI and **block on their answer**. The exit
+code of `gk ask --wait` is the contract: `0` means a human approved and you
+proceed; anything else means stop or answer a question.
 
 ## 1. When to use — the gate pattern
 
@@ -34,150 +34,107 @@ action is not.
 
 ## 2. The one command that matters
 
-Raise a Proposal, wait for the human, and branch on the exit code:
+Open an ask, wait for the human, and branch on the exit code:
 
 ```bash
-gk propose "<title>" "<one-line summary>" \
+gk ask \
+  --title "<what you want to do>" \
+  --context "<why, and what you checked>" \
   --consequence "<what happens if a human approves>" \
   --channel <slug> \
-  --wait --json
+  --wait --timeout 15m --json
 case $? in
-  0)  echo "approved → proceed" ;;          # exit 0
-  10) echo "rejected → do NOT proceed" ;;   # exit 10
-  11) echo "timed out → no human answered" ;;   # exit 11
-  13) echo "needs info → answer & re-propose" ;; # exit 13
-  3)  echo "auth error → check GATEKEEPER_TOKEN" ;; # exit 3
-  4)  echo "network error → retry" ;;       # exit 4
-  *)  echo "unexpected ($?) → stop and surface" ;;
+  0)  echo "approved: proceed" ;;
+  10) echo "rejected: do NOT proceed" ;;
+  11) echo "expired: no human answered in time" ;;
+  12) echo "cancelled: do NOT proceed" ;;
+  13) echo "needs info: gk reply, then gk wait" ;;
+  14) echo "still open when --timeout ended: gk wait again, or stop" ;;
+  *)  echo "error: read stderr, do NOT proceed" ;;
 esac
 ```
 
-`--wait` blocks until a human decides (default `15m`), then maps the **Decision**
-to the exit code. `--json` puts the structured result on stdout so you can read
-fields like `decided_options` (the option objects a human chose). Never assume
-the verdict — read `$?`.
+**Always pass `--wait`.** Without it, `gk ask` exits `0` as soon as the ask is
+*created*. That is not an approval. To wait for an ask that already exists, use
+`gk wait <ask_id> --timeout 15m`; it has the same exit codes.
 
-## 3. Decision tree
+`--timeout` is how long *you* wait (default `5m`). The ask stays open after that,
+so exit `14` is not a "no". `--json` prints the ask, including `id`, `status`,
+`answers` and `comments`, on stdout.
 
-```dot
-digraph gate {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+## 3. Pick the kind of ask
 
-  start  [label="About to act"];
-  rev    [label="Reversible &\ncheap to undo?", shape=diamond];
-  doit   [label="Just do it\n(no gate)"];
-  gate   [label="Gate it:\ngk propose --wait --json"];
-  pick   [label="Pick the ask", shape=diamond];
+| You need | Use | Read |
+|----------|-----|------|
+| Yes or no | the default (`--kind confirm`) | the exit code |
+| One choice from a list | `--kind choose_one --options "id:Label,id:Label"` | the chosen id |
+| Several choices | `--kind choose_many --options ...` | the chosen ids |
+| A written answer | `--kind free_text` | the text |
+| Up to 4 questions together | `--questions-file questions.json` | each answer |
 
-  approve [label="Binary approval\n(approve / reject)"];
-  choose  [label="Choose an option\n(single-select schema)"];
-  ask     [label="Ask question(s)\n(multi-option or needs_info)"];
-  grant   [label="Time-boxed grant\n(--grant DUR)"];
+For anything except yes or no, exit `0` can mean **answered**, not **approved**.
+Read the answer and act on it. Even an option like "do nothing" exits `0`, unless
+you mark the options with `:grant` and `:deny`. See [questions.md](questions.md).
 
-  start -> rev;
-  rev -> doit  [label="yes"];
-  rev -> gate  [label="no"];
-  gate -> pick;
-  pick -> approve;
-  pick -> choose;
-  pick -> ask;
-  pick -> grant;
-}
+## 4. When the human asks you something (exit `13`)
+
+```bash
+gk show <ask_id> --json                        # the question is in "comments"
+gk reply <ask_id> --body "<your answer>"       # puts the ask back to open
+gk wait <ask_id> --timeout 15m --json          # wait again
 ```
 
-## 4. Recipes
-
-Each maps to a fuller, runnable recipe in [patterns.md](patterns.md).
-
-- **(a) Permission gate (binary).** Plain approve/reject. `gk propose … --wait --json`,
-  block, branch on `$?`. Proceed only on `0`. See
-  [patterns.md](patterns.md) and [examples/gate-irreversible-action.sh](examples/gate-irreversible-action.sh).
-- **(b) Decision among options (single-select).** Attach a single-select **Decision
-  schema** with `--decision-schema <FILE|->`; on exit `0` (or `15`) read
-  `decided_options[].id` from the `--json` output to learn which option the human
-  chose. (`selected_option_ids` is the approver's *input*, not the response.) See
-  [decision-schemas.md](decision-schemas.md).
-- **(c) Ask one or many questions.** Either a multi-option ask, or the `needs_info`
-  loop: the human asks for more (exit `13`), you answer with `gk comment <id> "<body>"`,
-  then re-block with `gk wait <id> --for <dur>`. **Bound the rounds** and escalate to
-  a human if it never settles — never fall through to "proceed." See
-  [examples/ask-a-question.sh](examples/ask-a-question.sh).
-- **(d) Time-boxed grant.** A human grants access for a bounded window: the approver
-  decides with `--grant <DUR>` (e.g. `1h`), and the Grant duration comes back in the
-  `--json` result. Attach evidence to any Proposal with `--attach <FILE>`
-  (e.g. `--attach diff.patch`).
+Use `gk reply`, not `gk comment`: a comment leaves the ask in `needs_info`. Limit
+the number of rounds, and stop if it never settles.
 
 ## 5. Exit codes
 
-**Fail closed.** If Gatekeeper is unreachable or the Proposal never settles in
-your favor, do **NOT** perform the dangerous action. When you cannot get a
-human's yes — gate down (`3`/`4`), timed out (`11`), still pending (`14`), or any
-error — the safe default is to **stop**. Never treat a gate failure as approval.
+**Fail closed.** If you cannot get a human's yes, do **not** do the dangerous thing.
 
-Proceed only on a **settled-in-your-favor** outcome: exit `0` (approved), or `15`
-(resolved — a human recorded a deliberate choice; read `decided_options` and act
-on *that choice*, which grants nothing on its own). Treat `10`/`11`/`12`/`13`/`14`
-and every error code as **do not proceed** — handle each (stop / retry / answer),
-never ignore it.
+| Code | Meaning | Do |
+|----:|---------|----|
+| 0 | with `--wait` or `gk wait`: approved or answered | proceed, or act on the answer |
+| 1 | error: network, sign-in, permission, or server | stop; read stderr |
+| 2 | wrong flags or arguments | fix the command |
+| 10 | rejected | stop |
+| 11 | expired; never auto-approved | stop |
+| 12 | cancelled | stop |
+| 13 | the human needs more information | `gk reply`, then `gk wait` |
+| 14 | still open when `--timeout` ended | `gk wait` again, or stop |
 
-| Code | Name | Meaning |
-|----:|------|---------|
-| 0 | Ok | success; decision = **approved** → proceed |
-| 2 | Usage | bad flags/args |
-| 3 | Config | auth/config (no token, 401/403) |
-| 4 | Network | unreachable / 5xx |
-| 5 | NotFound | 404 |
-| 6 | Conflict | 409 (e.g. duplicate decision, not pending) |
-| 7 | LedgerInvalid | chain verify failed |
-| 8 | LedgerDrift | chain intact, live row drifted |
-| 9 | UpgradeRequired | HTTP 402 |
-| 10 | Rejected | decision = rejected |
-| 11 | TimedOut | decision = timed out |
-| 12 | Cancelled | decision = cancelled |
-| 13 | NeedsInfo | decision = needs info |
-| 14 | StillPending | still pending at `--wait` deadline |
-| 15 | Resolved | decision-schema `record` option settled it (granted nothing) |
+After exit `1` you may retry the same command only if you passed the same
+`--idempotency-key`. Otherwise a retry can open a second ask.
 
-`--wait`/`wait` map status → code: approved→0, rejected→10, timed_out→11,
-cancelled→12, needs_info→13, resolved→15, pending/unknown→14.
-
-## 6. Preflight & identity
-
-Before proposing, confirm you can reach Gatekeeper and know who you are:
+## 6. Preflight and identity
 
 ```bash
-gk health   # exit 0 → server reachable
-gk whoami   # exit 0 → token resolves to your bot identity
+gk version          # gk is installed
+gk counts --json    # exit 0: the server is reachable and your key works
 ```
 
-If either fails (exit `3` auth, exit `4` network) or the token is unset, see
-[setup.md](setup.md). The agent runs as a **bot** key scoped to
-`proposal.create proposal.read` — enough to raise and read Proposals, nothing more.
+If either fails, see [setup.md](setup.md).
 
-**Separation of duties — you must not be able to approve your own ask.** The
-entire value of the gate is that a *different* party signs off. Two layers keep
-it real: (1) the agent's bot key has **no approve scope**, so it structurally
-cannot decide — never run an agent on a `*`/admin key, which bypasses that;
-(2) enable the channel's `require_separation_of_duties` so even an
-approve-capable actor cannot approve a Proposal it raised. Use both.
+**You must not be able to approve your own ask.** Gatekeeper refuses it: nobody
+can answer an ask made with their own account or key. So the agent needs its own
+member account with the **Requester** role. Then the person who runs the agent
+can approve, and the agent cannot. Do not run an agent on an owner, admin or
+approver key: it could answer other people's asks.
 
 ## 7. Hard rules / anti-patterns
 
-- **Proceed only on a settled-in-favor outcome** (`0` approved, or `15` resolved
-  with a recorded choice you act on). Treat `10`/`11`/`12`/`13`/`14` and all errors
-  as "do not proceed."
-- **Fail closed.** Gate down or unreachable (`3`/`4`), timed out (`11`), or pending
-  (`14`) → do not do the dangerous thing. A safety gate that fails open is not a gate.
-- **Never fabricate or assume a human said yes.** The verdict is `$?`, not your guess.
+- **Proceed only on exit `0` from `gk ask --wait` or `gk wait`.** Every other code
+  means do not proceed.
+- **Never read a plain `gk ask` as approval.** Without `--wait`, exit `0` only
+  means the ask was created.
+- **Never fabricate or assume a human said yes.** The answer is the exit code and
+  the JSON, not your guess.
 - **Never bypass the gate once you have chosen to gate.** No back-door execution
-  after a reject, timeout, or cancel.
-- **Always `--json`** so the result is machine-readable.
-- **Always a real `--consequence`** — state plainly what happens on approval.
-- **Don't busy-poll.** Use `--wait` (or `gk wait`); never loop `gk show` in a spin.
-- **Set sane `--valid-for` / `--wait`** windows so a Proposal neither blocks forever
-  nor expires before a human can answer.
-- **Pick the right `--channel`** so the right people see and decide the Proposal.
+  after a reject, expiry, or cancel.
+- **Do exactly what was approved.** If the plan changes, open a new ask. Use
+  `--follows <ask_id>` to link it to the first one.
+- **Always write a real `--consequence`** that says what happens on approval.
+- **Do not poll in a loop.** `--wait` and `gk wait` already block on the server.
+- **Pick the right `--channel`** so the right people see the ask.
 
 ## 8. Match the gate to the risk
 
@@ -190,21 +147,16 @@ meaningful instead of theater:
   "When in doubt, gate" resolves *real* doubt — it is not a license to gate
   everything.
 - **Give the human what they need to decide.** A gate's quality is the quality of
-  what the approver sees. Attach the evidence with `--attach` — the diff for a
+  what the approver sees. Attach the evidence with `--attach <file>` — the diff for a
   force-push, the order history for a refund, the plan for a deploy — and state the
   real blast radius in `--consequence`. A blind approval is worse than no gate.
-- **Scale the policy to the blast radius.** Don't settle everything with one
-  `ANY_ONE` click. For the biggest actions, demand more: `--approval-policy ALL`
-  or `--approval-policy THRESHOLD --threshold N`, a channel that requires step-up
-  identity verification, and separation of duties (§6). Deleting a backup should
-  not be as easy to wave through as a one-line copy tweak.
+- **Use a stricter channel for bigger actions.** A channel can need more than one
+  approval, or an identity check. People set this in the web app; you only choose
+  the channel with `--channel`.
 
 ## 9. Reference
 
-- [command-reference.md](command-reference.md) — every `gk` command, flag, env var, and the exit-code table.
-- [decision-schemas.md](decision-schemas.md) — binary / single / multi modes and the four effect kinds.
-- [patterns.md](patterns.md) — fuller, runnable recipes for each gate shape.
-- [setup.md](setup.md) — install `gk`, authenticate, create the bot identity, preflight.
-
-The same `gk` CLI can also *decide* (`approve` / `reject` / `info`) — see
-[command-reference.md](command-reference.md).
+- [setup.md](setup.md) — install `gk`, give the agent an account, check that it works.
+- [command-reference.md](command-reference.md) — the `gk` commands an agent needs.
+- [questions.md](questions.md) — choices, written answers, and several questions.
+- [patterns.md](patterns.md) — recipes: gate an action, choose, answer back, CI, retries.
