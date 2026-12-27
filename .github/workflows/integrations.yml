@@ -9,13 +9,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: bash integrations/github-action/test/run_test.sh
       - run: bash integrations/ssh-sudo/test/pam_gate_test.sh
       - name: Make a stub gk that approves
         run: |
           GK_BIN="$RUNNER_TEMP/gk"
-          printf '#!/bin/sh\necho "{\"id\":\"42\",\"status\":\"approved\"}"\n' > "$GK_BIN"
+          cat > "$GK_BIN" <<'STUB'
+          #!/bin/sh
+          echo '{"id":"42","status":"approved"}'
+          STUB
           chmod +x "$GK_BIN"
           echo "GK_BIN=$GK_BIN" >> "$GITHUB_ENV"
       - name: The action at the address the README gives
