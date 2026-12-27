@@ -12,6 +12,7 @@ import sys
 FILES = ["README.md", "AGENTS.md", "tests/TESTING.md"]
 FILES += glob.glob("skills/gatekeeper/**/*.md", recursive=True)
 FILES += glob.glob("skills/gatekeeper/examples/*.sh")
+FILES += glob.glob("integrations/*/README.md")
 GROUPS = {"keys", "bots", "channels", "saved-asks", "ledger", "hook"}
 NO_FLAGS = {"help", "version"}
 

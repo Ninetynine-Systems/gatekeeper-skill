@@ -1,0 +1,22 @@
+name: Deploy with approval
+on:
+  workflow_dispatch: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request approval
+        id: approval
+        uses: Ninetynine-Systems/gatekeeper-skill/integrations/github-action@a7f5ce0325172ab141e2cbdec42a236542f67ee4 # gk 1.0.0
+        with:
+          server-url: ${{ vars.GATEKEEPER_URL }}
+          workspace: ${{ vars.GATEKEEPER_WORKSPACE }}
+          api-key: ${{ secrets.GATEKEEPER_API_KEY }}
+          title: "Deploy ${{ github.ref_name }} to production"
+          summary: "Release commit ${{ github.sha }} to production."
+          consequence: "Production traffic moves to the new build."
+          channel: deploys
+          timeout: 2h
+      - name: Deploy
+        run: ./deploy.sh   # only runs if approval succeeded

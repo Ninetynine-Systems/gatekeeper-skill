@@ -86,6 +86,11 @@ esac
 | pi          | `.pi/plugin.json` → `skills/gatekeeper/`              |
 | Codex/Gemini/Copilot | manual copy into `~/.agents/skills/`         |
 
+## Ready-made gates
+
+- [GitHub Action](integrations/github-action/README.md): a workflow waits until a person approves
+- [SSH and sudo](integrations/ssh-sudo/README.md): a login or a `sudo` command on Linux waits until a person approves
+
 ## Learn more
 
 - [Skill instructions](skills/gatekeeper/SKILL.md) — when to gate, and the ask/exit-code loop

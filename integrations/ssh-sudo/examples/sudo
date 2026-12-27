@@ -1,0 +1,25 @@
+# Example PAM stanza for sudo approval — add to /etc/pam.d/sudo.
+#
+# Place it in the account section. sudo runs the full PAM stack, so the gate
+# fires after the user authenticates but before the command runs; a non-zero
+# exit denies the escalation.
+#
+# PAM_RHOST is empty for sudo (it's a local action), so set
+# GATEKEEPER_REQUIRE_RHOST=0 in the config used here, or sudo will always be
+# treated as a bypassed "console" login. Consider a separate config file with a
+# user allowlist so only sensitive accounts are gated.
+
+# `seteuid` is required here. Without it sudo runs the script as the person who
+# typed the command, who cannot read the root-only config, and the script denies.
+
+# Debian and Ubuntu use a separate file for `sudo -i`: add the line to
+# /etc/pam.d/sudo-i too, or a root login shell needs no approval.
+
+account    required    pam_exec.so quiet seteuid /usr/local/bin/gatekeeper-pam.sh /etc/gatekeeper/pam-gate-sudo.env
+
+# /etc/gatekeeper/pam-gate-sudo.env should set:
+#   GATEKEEPER_REQUIRE_RHOST="0"
+#   GATEKEEPER_GATE_USERS="deploy"   # only gate sensitive accounts
+#
+# WARNING: a too-strict sudo gate can leave you unable to fix Gatekeeper. Keep a
+# root shell open while testing, and prefer a narrow GATEKEEPER_GATE_USERS list.

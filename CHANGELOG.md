@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] - Unreleased
 
+### Added
+
+- `integrations/github-action`: a GitHub Action that waits for an approval.
+- `integrations/ssh-sudo`: a PAM script that makes SSH logins and `sudo` wait for
+  an approval.
+
 ### Changed
 
 - The skill teaches the current `gk` 1.0 commands: `gk ask` replaces `gk propose`,
