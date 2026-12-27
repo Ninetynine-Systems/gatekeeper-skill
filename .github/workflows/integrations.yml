@@ -1,0 +1,36 @@
+name: integrations
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash integrations/github-action/test/run_test.sh
+      - run: bash integrations/ssh-sudo/test/pam_gate_test.sh
+      - name: Make a stub gk that approves
+        run: |
+          GK_BIN="$RUNNER_TEMP/gk"
+          cat > "$GK_BIN" <<'STUB'
+          #!/bin/sh
+          echo '{"id":"42","status":"approved"}'
+          STUB
+          chmod +x "$GK_BIN"
+          echo "GK_BIN=$GK_BIN" >> "$GITHUB_ENV"
+      - name: The action at the address the README gives
+        id: gate
+        uses: Ninetynine-Systems/gatekeeper-skill/integrations/github-action@a7f5ce0325172ab141e2cbdec42a236542f67ee4
+        with:
+          server-url: https://gatekeeper.example.com
+          workspace: acme
+          api-key: not-a-key
+          title: Test
+          summary: Test
+      - run: test "$STATUS" = approved && test "$ASK" = 42
+        env:
+          STATUS: ${{ steps.gate.outputs.status }}
+          ASK: ${{ steps.gate.outputs.ask-id }}

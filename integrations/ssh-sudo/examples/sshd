@@ -1,0 +1,21 @@
+# Example PAM stanza for SSH access approval — append to /etc/pam.d/sshd.
+#
+# IMPORTANT: this goes in the *account* section, not auth. OpenSSH skips the PAM
+# auth stack for publickey logins but always runs the account stack (with
+# `UsePAM yes`), so only an account-line gate fires for key-based SSH.
+#
+# `required` means a non-zero exit denies the login. `quiet` keeps pam_exec from
+# echoing the script's output into the session. The trailing path is the config
+# file, passed to the script as $1.
+
+account    required    pam_exec.so quiet /usr/local/bin/gatekeeper-pam.sh /etc/gatekeeper/pam-gate.env
+
+# Prerequisites in /etc/ssh/sshd_config:
+#   UsePAM yes
+#   # optional: raise to allow longer approval windows than the 120s default
+#   # LoginGraceTime 180
+# Reload sshd after editing: `systemctl reload sshd` (or `service ssh reload`).
+#
+# Test from a *second* session before logging out of your current one, so a
+# misconfiguration can't lock you out. Local console logins bypass the gate by
+# default (GATEKEEPER_REQUIRE_RHOST=1) as a break-glass path.
