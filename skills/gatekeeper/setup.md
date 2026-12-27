@@ -102,9 +102,10 @@ Agents that support MCP over HTTP can connect straight to the server and use its
 
 ```bash
 claude mcp add --transport http gatekeeper \
-  https://app.gatekeeper.now/v1/w/<workspace-slug>/mcp
+  https://app.gatekeeper.now/mcp
 ```
 
-The first use opens a browser, and the agent then works as the person who signs
-in, so that person cannot approve its asks. To work as the bot instead, use
-`gk mcp` as a local command with the variables from step 3.
+The first use opens a browser, where a person signs in and picks a workspace. The
+agent then works as its own bot, owned by that person. The person can approve its
+asks if the channel lets bot owners answer. To work as the bot from step 2
+instead, use `gk mcp` as a local command with the variables from step 3.
