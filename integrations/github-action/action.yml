@@ -1,0 +1,68 @@
+name: "Gatekeeper approval gate"
+description: "Block this job until a Gatekeeper ask is approved."
+branding:
+  icon: "shield"
+  color: "orange"
+inputs:
+  server-url:
+    description: "Gatekeeper server base URL."
+    required: true
+  workspace:
+    description: "Gatekeeper workspace slug."
+    required: true
+  api-key:
+    description: "Workspace API key with ask.create and ask.read scopes (store as a secret)."
+    required: true
+  title:
+    description: "Short title for the ask."
+    required: true
+  summary:
+    description: "What is being requested / why."
+    required: true
+  consequence:
+    description: "What happens once approved."
+    required: false
+    default: ""
+  channel:
+    description: "Channel slug to route the ask to."
+    required: false
+    default: "general"
+  timeout:
+    description: "How long to wait for a decision (e.g. 30m, 1h)."
+    required: false
+    default: "1h"
+  gk-version:
+    description: "gk release tag to download (e.g. gk-v1.0.0)."
+    required: false
+    default: "gk-v1.0.0"
+  idempotency-key:
+    description: "Idempotency key for the ask."
+    required: false
+    default: "${{ github.run_id }}"
+outputs:
+  ask-id:
+    description: "The created ask id."
+    value: "${{ steps.gate.outputs.ask-id }}"
+  ask-url:
+    description: "Link to the ask in the Gatekeeper UI."
+    value: "${{ steps.gate.outputs.ask-url }}"
+  status:
+    description: "approved | rejected | expired | cancelled | needs_info | open | error."
+    value: "${{ steps.gate.outputs.status }}"
+runs:
+  using: "composite"
+  steps:
+    - id: gate
+      shell: bash
+      run: "${{ github.action_path }}/run.sh"
+      env:
+        INPUT_SERVER_URL: ${{ inputs.server-url }}
+        INPUT_WORKSPACE: ${{ inputs.workspace }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_CONSEQUENCE: ${{ inputs.consequence }}
+        INPUT_CHANNEL: ${{ inputs.channel }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+        INPUT_GK_VERSION: ${{ inputs.gk-version }}
+        INPUT_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
