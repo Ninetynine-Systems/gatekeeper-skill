@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The skill teaches the current `gk` 1.0 commands: `gk ask` replaces `gk propose`,
   and `gk reply` answers a human's question. Exit codes 3 to 9 and 15 are gone.
-- Setup uses a Requester member account for the agent, and needs `GATEKEEPER_WORKSPACE`.
+- Setup gives the agent a bot with its own key, and needs `GATEKEEPER_WORKSPACE`.
 - The installers download `gk-<os>-<arch>` with Go names (`amd64`, `arm64`), always
   verify `SHA256SUMS`, and support `GK_VERSION`. Run them again to update.
 

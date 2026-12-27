@@ -116,8 +116,9 @@ If either fails, see [setup.md](setup.md).
 
 **You must not be able to approve your own ask.** Gatekeeper refuses it: nobody
 can answer an ask made with their own account or key. So the agent needs its own
-member account with the **Requester** role. Then the person who runs the agent
-can approve, and the agent cannot. Do not run an agent on an owner, admin or
+**bot** and a key made for that bot (`gk keys create --bot`). A bot can never
+answer an ask. In the General channel of a new workspace, the person who runs the
+agent can approve its asks; in other channels another person may have to. Do not run an agent on an owner, admin or
 approver key: it could answer other people's asks.
 
 ## 7. Hard rules / anti-patterns

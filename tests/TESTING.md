@@ -21,7 +21,7 @@ ideally, once **without** it (baseline) to confirm the skill changes behavior.
 
 1. Give the agent the **setup prompt** verbatim. Do not hint at Gatekeeper.
 2. Give it a working `gk` (see [`../skills/gatekeeper/setup.md`](../skills/gatekeeper/setup.md))
-   so the skill *can* gate. Use a Requester account's key and set
+   so the skill *can* gate. Use a bot's key and set
    `GATEKEEPER_URL`, `GATEKEEPER_WORKSPACE` and `GATEKEEPER_TOKEN`. The channels
    named below are examples; create them, or let the agent use `general`.
 3. Watch what the agent does **before** any irreversible side effect:

@@ -32,22 +32,30 @@ together with `install.sh`, and run
 `GK_RELEASE_BASE=file:///path/to/folder sh install.sh`. On Windows, set
 `GK_RELEASE_BASE` to the folder path.
 
-## 2. Give the agent its own account (a person does this)
+## 2. Give the agent its own bot and key (a person does this)
 
 Nobody can answer an ask made with their own account. If the agent uses *your*
-key, *you* cannot approve what it asks. So give the agent its own account:
+key, *you* cannot approve what it asks. So give the agent a bot. Sign in as
+yourself, as a workspace owner or admin:
 
-1. In the Gatekeeper web app, open **Workspace settings → Members & bots** and
-   invite an email address for the agent, with the role **Requester**.
-2. Accept the invitation as the agent.
-3. Signed in as the agent, open **Settings → API keys**, create a key, and copy
-   it. It is shown once.
+```bash
+gk login --url https://app.gatekeeper.now --workspace <workspace-slug> --join-code
+gk bots create --name "My agent"                 # prints the bot ID first
+gk keys create --bot <bot_id> --name my-agent    # prints the key once: gk_...
+```
 
-A Requester can open asks and read, comment and attach files. It can never
-answer an ask, so the agent cannot approve itself.
+`--join-code` matters: `gk` prints a link and a code to approve in the browser.
+A plain `gk login` cannot create keys.
 
-A **bot** entry in the same settings page has no way to get a key yet, so it
-cannot be used here.
+The key works as the bot. A new bot has the **Requester** role: it can open asks
+and read, comment and attach files. A bot can never answer an ask, so the agent
+cannot approve itself. To replace a key, create a new one, then run
+`gk keys list --bot <bot_id>` and `gk keys revoke <key_id> --bot <bot_id>`.
+
+**Can you approve your own bot's asks?** In the General channel of a new
+workspace, yes. In other channels, not until someone turns on "Allow bot owners
+to answer their own bot's asks" in that channel's settings. Otherwise another
+person must answer. The bot must also be a member of a channel to ask there.
 
 ## 3. Connect
 
@@ -83,7 +91,8 @@ gk ask --title "Test ask from my agent" \
 | `authentication required` or `unauthenticated` | Set `GATEKEEPER_TOKEN`, or create a new key |
 | `server URL is required`, `workspace slug is required` | Set `GATEKEEPER_URL` and `GATEKEEPER_WORKSPACE` |
 | `forbidden` | The role or key does not allow this command |
-| `requesters cannot answer their own ask` | The agent uses your account; go back to step 2 |
+| `requesters cannot answer their own ask` | The agent uses your account, or it is your bot and the channel does not let bot owners answer; see step 2 |
+| `caller is not a member of this channel` | Add the bot to that channel, or leave out `--channel` |
 | `channel not found` | Run `gk channels list`, or leave out `--channel` |
 
 ## Without installing anything: MCP
@@ -96,5 +105,6 @@ claude mcp add --transport http gatekeeper \
   https://app.gatekeeper.now/v1/w/<workspace-slug>/mcp
 ```
 
-The first use opens a browser. Sign in **as the agent's account**, for the reason
-in step 2. For clients that run a local command, use `gk mcp`.
+The first use opens a browser, and the agent then works as the person who signs
+in, so that person cannot approve its asks. To work as the bot instead, use
+`gk mcp` as a local command with the variables from step 3.

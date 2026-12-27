@@ -57,7 +57,15 @@ but the ask exists; cancel it or continue with `gk attach`.
 
 `gk answer <ask_id> --option approve` (or `--option reject`) answers an ask with
 one question. `gk ask-back <ask_id> --body "..."` asks the requester for more
-information. A Requester account cannot use either. Most people use the web app.
+information. A bot cannot use either. Most people use the web app.
+
+| Command | Use |
+|---------|-----|
+| `gk bots create --name "My agent"` | Create a bot for an agent |
+| `gk bots list` | List bots and their IDs |
+| `gk keys create --bot <bot_id> --name my-agent` | Make a key that works as the bot |
+| `gk keys list --bot <bot_id>` | List the bot's keys |
+| `gk keys revoke <key_id> --bot <bot_id>` | Stop a key |
 
 ## Exit codes
 
