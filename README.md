@@ -48,8 +48,8 @@ version, use a mirror, or install offline, see [setup](skills/gatekeeper/setup.m
 
 ## Quickstart
 
-Give the agent its own Requester account and key
-([how](skills/gatekeeper/setup.md#2-give-the-agent-its-own-account-a-person-does-this)),
+Give the agent its own bot and key
+([how](skills/gatekeeper/setup.md#2-give-the-agent-its-own-bot-and-key-a-person-does-this)),
 then gate one action:
 
 ```sh
